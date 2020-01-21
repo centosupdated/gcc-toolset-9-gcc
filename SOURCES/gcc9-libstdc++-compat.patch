@@ -9692,7 +9692,7 @@
  } // namespace
 --- libstdc++-v3/src/nonshared17/cow-fs_ops.cc.jj	2019-05-13 10:33:09.443939688 +0200
 +++ libstdc++-v3/src/nonshared17/cow-fs_ops.cc	2019-05-14 19:54:55.667219247 +0200
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,40 @@
 +// Copyright (C) 2019 Free Software Foundation, Inc.
 +//
 +// This file is part of the GNU ISO C++ Library.  This library is free
@@ -9728,7 +9728,6 @@
 +asm (".hidden _ZNSt5dequeINSt10filesystem4pathESaIS1_EED2Ev");
 +#ifdef __x86_64__
 +asm (".hidden _ZNSt11_Deque_baseINSt10filesystem4pathESaIS1_EE17_M_initialize_mapEm");
-+asm (".hidden _ZSt13move_backwardINSt10filesystem4pathEESt15_Deque_iteratorIT_RS3_PS3_ES2_IS3_RKS3_PS7_ESA_S6_");
 +asm (".hidden _ZNSt5dequeINSt10filesystem4pathESaIS1_EE13_M_insert_auxINS1_8iteratorEEEvSt15_Deque_iteratorIS1_RS1_PS1_ET_SA_m");
 +asm (".hidden _ZNSt5dequeINSt10filesystem4pathESaIS1_EE17_M_reallocate_mapEmb");
 +asm (".hidden _ZNSt5dequeINSt10filesystem4pathESaIS1_EE23_M_new_elements_at_backEm");
@@ -11128,7 +11127,7 @@
 +.NOEXPORT:
 --- libstdc++-v3/src/nonshared17/fs_ops.cc.jj	2019-05-13 10:33:09.456939472 +0200
 +++ libstdc++-v3/src/nonshared17/fs_ops.cc	2019-05-14 20:00:02.088105705 +0200
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,52 @@
 +// Copyright (C) 2019 Free Software Foundation, Inc.
 +//
 +// This file is part of the GNU ISO C++ Library.  This library is free
@@ -11180,7 +11179,6 @@
 +asm (".hidden _ZNSt5dequeINSt10filesystem7__cxx114pathESaIS2_EE13_M_insert_auxINS2_8iteratorEEEvSt15_Deque_iteratorIS2_RS2_PS2_ET_SB_m");
 +asm (".hidden _ZNSt5dequeINSt10filesystem7__cxx114pathESaIS2_EE23_M_new_elements_at_backEm");
 +asm (".hidden _ZNSt5dequeINSt10filesystem7__cxx114pathESaIS2_EE24_M_new_elements_at_frontEm");
-+asm (".hidden _ZSt13move_backwardINSt10filesystem7__cxx114pathEESt15_Deque_iteratorIT_RS4_PS4_ES3_IS4_RKS4_PS8_ESB_S7_");
 +#endif
 --- libstdc++-v3/src/nonshared17/ostream-inst.cc.jj	2019-05-13 10:33:09.466939305 +0200
 +++ libstdc++-v3/src/nonshared17/ostream-inst.cc	2019-05-14 18:43:03.283254489 +0200
@@ -11878,17 +11876,17 @@
    }
  
    void
-@@ -127,6 +129,7 @@ namespace std _GLIBCXX_VISIBILITY(defaul
-     _M_mt.seed(_M_strtoul(token));
+@@ -147,6 +149,7 @@
+ #endif
    }
  
 +#ifndef _GLIBCXX_NONSHARED_CXX11_48
    void
    random_device::_M_fini()
    {
-@@ -172,6 +175,7 @@ namespace std _GLIBCXX_VISIBILITY(defaul
-   {
+@@ -196,6 +199,7 @@
      return _M_mt();
+ #endif
    }
 +#endif
  
