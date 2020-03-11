@@ -261,6 +261,9 @@ Provides: liblto_plugin.so.0
 %ifarch aarch64
 %global oformat OUTPUT_FORMAT(elf64-littleaarch64)
 %endif
+%ifarch %{arm}
+%global oformat OUTPUT_FORMAT(elf32-littlearm)
+%endif
 
 Patch0: gcc9-hack.patch
 Patch1: gcc9-i386-libgomp.patch
@@ -302,6 +305,10 @@ Patch3014: 0014-Fill-in-missing-array-dimensions-using-the-lower-bou.patch
 Patch3015: 0015-Allow-automatics-in-equivalence.patch
 Patch3016: 0016-Suppress-warning-with-Wno-overwrite-recursive.patch
 
+ 
+# specific patches for .el7 armhfp build
+Patch10001: gcc9-dts-arm.patch
+
 %if 0%{?rhel} > 7
 %global nonsharedver 80
 %else
@@ -313,7 +320,9 @@ Patch3016: 0016-Suppress-warning-with-Wno-overwrite-recursive.patch
 %endif
 
 %if 0%{?scl:1}
+%ifnarch %{arm}
 %global _gnu %{nil}
+%endif
 %else
 %global _gnu 7E
 %endif
@@ -323,7 +332,10 @@ Patch3016: 0016-Suppress-warning-with-Wno-overwrite-recursive.patch
 %ifarch ppc ppc64p7
 %global gcc_target_platform ppc64-%{_vendor}-%{_target_os}%{?_gnu}
 %endif
-%ifnarch sparcv9 ppc ppc64p7
+%ifarch %{arm}
+%global gcc_target_platform armv7hl-%{_vendor}-%{_target_os}-gnueabi
+%endif
+%ifnarch sparcv9 ppc ppc64p7 %{arm}
 %global gcc_target_platform %{_target_platform}
 %endif
 
@@ -665,6 +677,10 @@ cd ..
 %patch3015 -p1 -b .fortran15~
 %patch3016 -p1 -b .fortran16~
 
+%ifarch %{arm}
+%patch10001 -p1 -b .arm1
+%endif
+
 echo 'Red Hat %{version}-%{gcc_release}' > gcc/DEV-PHASE
 
 %if 0%{?rhel} == 6
@@ -892,6 +908,10 @@ CONFIGURE_OPTS="\
 %endif
 %ifarch mips64 mips64el
 	--with-arch=mips64r2 --with-abi=64 \
+%endif
+%ifarch armv7hl
+	--with-tune=cortex-a8 --with-arch=armv7-a \
+	--with-float=hard --with-fpu=vfpv3-d16 --with-abi=aapcs-linux \
 %endif
 %ifnarch sparc sparcv9 ppc
 	--build=%{gcc_target_platform} \
