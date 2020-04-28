@@ -2,9 +2,9 @@
 %{?scl:%global __strip %%{_scl_root}/usr/bin/strip}
 %{?scl:%global __objdump %%{_scl_root}/usr/bin/objdump}
 %{?scl:%scl_package gcc}
-%global DATE 20190605
-%global SVNREV 271961
-%global gcc_version 9.1.1
+%global DATE 20191120
+%global SVNREV 278493
+%global gcc_version 9.2.1
 %global gcc_major 9
 # Note, gcc_release must be integer, if you want to add suffixes to
 # %%{release}, append them after %%{gcc_release} on Release: line.
@@ -94,7 +94,7 @@
 %global attr_ifunc 0
 %endif
 %ifarch x86_64 ppc64le
-%global build_offload_nvptx 0
+%global build_offload_nvptx 1
 %else
 %global build_offload_nvptx 0
 %endif
@@ -113,7 +113,7 @@
 Summary: GCC version 9
 Name: %{?scl_prefix}gcc
 Version: %{gcc_version}
-Release: %{gcc_release}.4%{?dist}
+Release: %{gcc_release}.2%{?dist}
 # libgcc, libgfortran, libgomp, libstdc++ and crtstuff have
 # GCC Runtime Exception.
 License: GPLv3+ and GPLv3+ with exceptions and GPLv2+ with exceptions and LGPLv2+ and BSD
@@ -125,6 +125,21 @@ Source0: gcc-%{version}-%{DATE}.tar.xz
 Source1: ftp://gcc.gnu.org/pub/gcc/infrastructure/isl-%{isl_version}.tar.bz2
 Source2: http://www.multiprecision.org/mpc/download/mpc-%{mpc_version}.tar.gz
 Source3: ftp://ftp.stack.nl/pub/users/dimitri/doxygen-%{doxygen_version}.src.tar.gz
+# The source for nvptx-tools package was pulled from upstream's vcs.  Use the
+# following commands to generate the tarball:
+# git clone https://github.com/MentorEmbedded/nvptx-tools.git
+# cd nvptx-tools
+# git archive origin/master --prefix=nvptx-tools-%%{nvptx_tools_gitrev}/ | xz -9e > ../nvptx-tools-%%{nvptx_tools_gitrev}.tar.xz
+# cd ..; rm -rf nvptx-tools
+Source4: nvptx-tools-%{nvptx_tools_gitrev}.tar.xz
+# The source for nvptx-newlib package was pulled from upstream's vcs.  Use the
+# following commands to generate the tarball:
+# git clone https://github.com/MentorEmbedded/nvptx-newlib.git
+# cd nvptx-newlib
+# git archive origin/master --prefix=nvptx-newlib-%%{nvptx_newlib_gitrev}/ | xz -9 > ../nvptx-newlib-%%{nvptx_newlib_gitrev}.tar.xz
+# cd ..; rm -rf nvptx-newlib
+Source5: nvptx-newlib-%{nvptx_newlib_gitrev}.tar.xz
+%global isl_version 0.16.1
 URL: http://gcc.gnu.org
 # Need binutils with -pie support >= 2.14.90.0.4-4
 # Need binutils which can omit dot symbols and overlap .opd on ppc64 >= 2.15.91.0.2-4
@@ -261,9 +276,6 @@ Provides: liblto_plugin.so.0
 %ifarch aarch64
 %global oformat OUTPUT_FORMAT(elf64-littleaarch64)
 %endif
-%ifarch %{arm}
-%global oformat OUTPUT_FORMAT(elf32-littlearm)
-%endif
 
 Patch0: gcc9-hack.patch
 Patch1: gcc9-i386-libgomp.patch
@@ -277,7 +289,8 @@ Patch8: gcc9-foffload-default.patch
 Patch9: gcc9-Wno-format-security.patch
 Patch10: gcc9-rh1574936.patch
 Patch11: gcc9-d-shared-libphobos.patch
-Patch12: gcc9-pr90756.patch
+Patch12: gcc9-fixes.patch
+Patch13: gcc9-add-sve-tests.patch
 
 Patch1000: gcc9-libstdc++-compat.patch
 Patch1001: gcc9-alt-compat-test.patch
@@ -305,9 +318,9 @@ Patch3014: 0014-Fill-in-missing-array-dimensions-using-the-lower-bou.patch
 Patch3015: 0015-Allow-automatics-in-equivalence.patch
 Patch3016: 0016-Suppress-warning-with-Wno-overwrite-recursive.patch
 
- 
-# specific patches for .el7 armhfp build
-Patch10001: gcc9-dts-arm.patch
+Patch4000: nvptx-tools-no-ptxas.patch
+Patch4001: nvptx-tools-build.patch
+Patch4002: nvptx-tools-glibc.patch
 
 %if 0%{?rhel} > 7
 %global nonsharedver 80
@@ -320,9 +333,7 @@ Patch10001: gcc9-dts-arm.patch
 %endif
 
 %if 0%{?scl:1}
-%ifnarch %{arm}
 %global _gnu %{nil}
-%endif
 %else
 %global _gnu 7E
 %endif
@@ -332,10 +343,7 @@ Patch10001: gcc9-dts-arm.patch
 %ifarch ppc ppc64p7
 %global gcc_target_platform ppc64-%{_vendor}-%{_target_os}%{?_gnu}
 %endif
-%ifarch %{arm}
-%global gcc_target_platform armv7hl-%{_vendor}-%{_target_os}-gnueabi
-%endif
-%ifnarch sparcv9 ppc ppc64p7 %{arm}
+%ifnarch sparcv9 ppc ppc64p7
 %global gcc_target_platform %{_target_platform}
 %endif
 
@@ -610,12 +618,22 @@ Requires: liblsan%{_isa} >= 5.1.1
 %description -n %{?scl_prefix}liblsan-devel
 This package contains Leak Sanitizer static runtime library.
 
+%package -n %{?scl_prefix}offload-nvptx
+Summary: Offloading compiler to NVPTX
+Requires: gcc >= 8.3.1
+Requires: libgomp-offload-nvptx >= 8.3.1
+
+%description -n %{?scl_prefix}offload-nvptx
+The gcc-offload-nvptx package provides offloading support for
+NVidia PTX.  OpenMP and OpenACC programs linked with -fopenmp will
+by default add PTX code into the binaries, which can be offloaded
+to NVidia PTX capable devices if available.
 
 %prep
 %if 0%{?rhel} >= 7
-%setup -q -n gcc-%{version}-%{DATE} -a 1
+%setup -q -n gcc-%{version}-%{DATE} -a 1 -a 4 -a 5
 %else
-%setup -q -n gcc-%{version}-%{DATE} -a 1 -a 2 -a 3
+%setup -q -n gcc-%{version}-%{DATE} -a 1 -a 2 -a 3 -a 4 -a 5
 %endif
 %patch0 -p0 -b .hack~
 %patch1 -p0 -b .i386-libgomp~
@@ -635,7 +653,8 @@ This package contains Leak Sanitizer static runtime library.
 %patch10 -p0 -b .rh1574936~
 %endif
 %patch11 -p0 -b .d-shared-libphobos~
-%patch12 -p0 -b .pr90756~
+%patch12 -p0 -b .fixes~
+%patch13 -p0 -b .add-sve-tests~
 
 %patch1000 -p0 -b .libstdc++-compat~
 %ifarch %{ix86} x86_64
@@ -677,9 +696,11 @@ cd ..
 %patch3015 -p1 -b .fortran15~
 %patch3016 -p1 -b .fortran16~
 
-%ifarch %{arm}
-%patch10001 -p1 -b .arm1
-%endif
+cd nvptx-tools-%{nvptx_tools_gitrev}
+%patch4000 -p1 -b .nvptx-tools-no-ptxas~
+%patch4001 -p1 -b .nvptx-tools-build~
+%patch4002 -p1 -b .nvptx-tools-glibc~
+cd ..
 
 echo 'Red Hat %{version}-%{gcc_release}' > gcc/DEV-PHASE
 
@@ -723,6 +744,41 @@ rm -f gcc/testsuite/go.test/test/chan/goroutines.go
 
 # Undo the broken autoconf change in recent Fedora versions
 export CONFIG_SITE=NONE
+
+%if %{build_offload_nvptx}
+mkdir obji
+IROOT=`pwd`/obji
+cd nvptx-tools-%{nvptx_tools_gitrev}
+rm -rf obj-%{gcc_target_platform}
+mkdir obj-%{gcc_target_platform}
+cd obj-%{gcc_target_platform}
+CC="$CC" CXX="$CXX" CFLAGS="%{optflags}" CXXFLAGS="%{optflags}" \
+../configure --prefix=%{_prefix}
+make %{?_smp_mflags}
+make install prefix=${IROOT}%{_prefix}
+cd ../..
+
+ln -sf nvptx-newlib-%{nvptx_newlib_gitrev}/newlib newlib
+rm -rf obj-offload-nvptx-none
+mkdir obj-offload-nvptx-none
+
+cd obj-offload-nvptx-none
+CC="$CC" CXX="$CXX" CFLAGS="$OPT_FLAGS" \
+	CXXFLAGS="`echo " $OPT_FLAGS " | sed 's/ -Wall / /g;s/ -fexceptions / /g' \
+		  | sed 's/ -Wformat-security / -Wformat -Wformat-security /'`" \
+	XCFLAGS="$OPT_FLAGS" TCFLAGS="$OPT_FLAGS" \
+	../configure --disable-bootstrap --disable-sjlj-exceptions \
+	--enable-newlib-io-long-long --with-build-time-tools=${IROOT}%{_prefix}/nvptx-none/bin \
+	--target nvptx-none --enable-as-accelerator-for=%{gcc_target_platform} \
+	--enable-languages=c,c++,fortran,lto \
+	--prefix=%{_prefix} --mandir=%{_mandir} --infodir=%{_infodir} \
+	--with-bugurl=http://bugzilla.redhat.com/bugzilla \
+	--enable-checking=release --with-system-zlib \
+	--with-gcc-major-version-only --without-isl
+make %{?_smp_mflags}
+cd ..
+rm -f newlib
+%endif
 
 rm -fr obj-%{gcc_target_platform}
 mkdir obj-%{gcc_target_platform}
@@ -823,6 +879,10 @@ CONFIGURE_OPTS="\
 	--with-isl=`pwd`/isl-install \
 %else
 	--without-isl \
+%if %{build_offload_nvptx}
+	--enable-offload-targets=nvptx-none \
+	--without-cuda-driver \
+%endif
 %endif
 	--disable-libmpx \
 %if 0%{?rhel} < 7
@@ -908,10 +968,6 @@ CONFIGURE_OPTS="\
 %endif
 %ifarch mips64 mips64el
 	--with-arch=mips64r2 --with-abi=64 \
-%endif
-%ifarch armv7hl
-	--with-tune=cortex-a8 --with-arch=armv7-a \
-	--with-float=hard --with-fpu=vfpv3-d16 --with-abi=aapcs-linux \
 %endif
 %ifnarch sparc sparcv9 ppc
 	--build=%{gcc_target_platform} \
@@ -1039,6 +1095,32 @@ cd ..
 
 %install
 rm -rf %{buildroot}
+
+%if %{build_offload_nvptx}
+cd nvptx-tools-%{nvptx_tools_gitrev}
+cd obj-%{gcc_target_platform}
+make install prefix=%{buildroot}%{_prefix}
+cd ../..
+
+ln -sf nvptx-newlib-%{nvptx_newlib_gitrev}/newlib newlib
+cd obj-offload-nvptx-none
+make prefix=%{buildroot}%{_prefix} mandir=%{buildroot}%{_mandir} \
+  infodir=%{buildroot}%{_infodir} install
+rm -rf %{buildroot}%{_prefix}/libexec/gcc/nvptx-none/%{gcc_major}/install-tools
+rm -rf %{buildroot}%{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}/accel/nvptx-none/{install-tools,plugin,cc1,cc1plus,f951}
+rm -rf %{buildroot}%{_infodir} %{buildroot}%{_mandir}/man7 %{buildroot}%{_prefix}/share/locale
+rm -rf %{buildroot}%{_prefix}/lib/gcc/nvptx-none/%{gcc_major}/{install-tools,plugin}
+rm -rf %{buildroot}%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/accel/nvptx-none/{install-tools,plugin,include-fixed}
+rm -rf %{buildroot}%{_prefix}/%{_lib}/libc[cp]1*
+mv -f %{buildroot}%{_prefix}/nvptx-none/lib/*.{a,spec} %{buildroot}%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/accel/nvptx-none/
+mv -f %{buildroot}%{_prefix}/nvptx-none/lib/mgomp/*.{a,spec} %{buildroot}%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/accel/nvptx-none/mgomp/
+mv -f %{buildroot}%{_prefix}/lib/gcc/nvptx-none/%{gcc_major}/*.a %{buildroot}%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/accel/nvptx-none/
+mv -f %{buildroot}%{_prefix}/lib/gcc/nvptx-none/%{gcc_major}/mgomp/*.a %{buildroot}%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/accel/nvptx-none/mgomp/
+find %{buildroot}%{_prefix}/lib/gcc/nvptx-none %{buildroot}%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/accel/nvptx-none \
+     %{buildroot}%{_prefix}/nvptx-none/lib -name \*.la | xargs rm
+cd ..
+rm -f newlib
+%endif
 
 %if %{build_libstdcxx_docs}
 %if 0%{?rhel} < 7
@@ -2511,7 +2593,44 @@ fi
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/plugin/libcp1plugin.so*
 %doc rpm.doc/changelogs/libcc1/ChangeLog*
 
+%if %{build_offload_nvptx}
+%files -n %{?scl_prefix}offload-nvptx
+%{_prefix}/bin/nvptx-none-*
+%{_prefix}/bin/%{gcc_target_platform}-accel-nvptx-none-gcc
+%dir %{_prefix}/lib/gcc
+%dir %{_prefix}/lib/gcc/%{gcc_target_platform}
+%dir %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}
+%dir %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/accel
+%dir %{_prefix}/libexec/gcc
+%dir %{_prefix}/libexec/gcc/%{gcc_target_platform}
+%dir %{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}
+%dir %{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}/accel
+%{_prefix}/lib/gcc/nvptx-none
+%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/accel/nvptx-none
+%{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}/accel/nvptx-none
+%dir %{_prefix}/nvptx-none
+%{_prefix}/nvptx-none/bin
+%{_prefix}/nvptx-none/include
+ %endif
+
 %changelog
+* Wed Nov 27 2019 Marek Polacek <polacek@redhat.com> 9.2.1-2.2
+- fix offload-nvptx requires
+
+* Mon Nov 25 2019 Marek Polacek <polacek@redhat.com> 9.2.1-2.1
+- add offload-nvptx (#1698607)
+
+* Thu Nov 21 2019 Marek Polacek <polacek@redhat.com> 9.2.1-2
+- update from Fedora gcc-9.2.1-2 (#1747158)
+- fix ABI change in deque iterators (PR libstdc++/92267)
+- fix up sink select_best_block (PR tree-optimization/91355)
+- revert PR tree-optimization/91790 fix
+- allow MODE_PARTIAL_INT modes for integer constant input operands
+  (PR other/92090)
+- fix adjust_unroll_factor (PR middle-end/90796)
+- fixes for SVE Vector PCS on AArch64: emit .variant_pcs for
+  aarch64_vector_pcs symbol references (#1726641)
+
 * Tue Sep 24 2019 Marek Polacek <polacek@redhat.com> 9.1.1-2.4
 - drop libtsan and liblsan (#1729402)
 
