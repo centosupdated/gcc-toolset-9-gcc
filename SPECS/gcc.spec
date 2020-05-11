@@ -276,6 +276,10 @@ Provides: liblto_plugin.so.0
 %ifarch aarch64
 %global oformat OUTPUT_FORMAT(elf64-littleaarch64)
 %endif
+%ifarch %{arm}
+%global oformat OUTPUT_FORMAT(elf32-littlearm)
+%endif
+
 
 Patch0: gcc9-hack.patch
 Patch1: gcc9-i386-libgomp.patch
@@ -702,6 +706,10 @@ cd nvptx-tools-%{nvptx_tools_gitrev}
 %patch4002 -p1 -b .nvptx-tools-glibc~
 cd ..
 
+%ifarch %{arm}
+%patch10001 -p1 -b .arm1
+%endif
+
 echo 'Red Hat %{version}-%{gcc_release}' > gcc/DEV-PHASE
 
 %if 0%{?rhel} == 6
@@ -968,6 +976,10 @@ CONFIGURE_OPTS="\
 %endif
 %ifarch mips64 mips64el
 	--with-arch=mips64r2 --with-abi=64 \
+%endif
+%ifarch armv7hl
+	--with-tune=cortex-a8 --with-arch=armv7-a \
+	--with-float=hard --with-fpu=vfpv3-d16 --with-abi=aapcs-linux \
 %endif
 %ifnarch sparc sparcv9 ppc
 	--build=%{gcc_target_platform} \
