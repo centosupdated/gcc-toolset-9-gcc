@@ -326,6 +326,9 @@ Patch4000: nvptx-tools-no-ptxas.patch
 Patch4001: nvptx-tools-build.patch
 Patch4002: nvptx-tools-glibc.patch
 
+# specific patches for .el7 armhfp build
+Patch10001: gcc9-dts-arm.patch
+
 %if 0%{?rhel} > 7
 %global nonsharedver 80
 %else
