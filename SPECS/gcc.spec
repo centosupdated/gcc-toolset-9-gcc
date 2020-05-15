@@ -340,7 +340,9 @@ Patch10001: gcc9-dts-arm.patch
 %endif
 
 %if 0%{?scl:1}
+%ifnarch %{arm}
 %global _gnu %{nil}
+%endif
 %else
 %global _gnu 7E
 %endif
@@ -349,6 +351,9 @@ Patch10001: gcc9-dts-arm.patch
 %endif
 %ifarch ppc ppc64p7
 %global gcc_target_platform ppc64-%{_vendor}-%{_target_os}%{?_gnu}
+%endif
+%ifarch %{arm}
+%global gcc_target_platform armv7hl-%{_vendor}-%{_target_os}-gnueabi
 %endif
 %ifnarch sparcv9 ppc ppc64p7
 %global gcc_target_platform %{_target_platform}
