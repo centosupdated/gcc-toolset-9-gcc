@@ -985,10 +985,6 @@ CONFIGURE_OPTS="\
 %ifarch mips64 mips64el
 	--with-arch=mips64r2 --with-abi=64 \
 %endif
-%ifarch armv7hl
-	--with-tune=cortex-a8 --with-arch=armv7-a \
-	--with-float=hard --with-fpu=vfpv3-d16 --with-abi=aapcs-linux \
-%endif
 %ifnarch sparc sparcv9 ppc
 	--build=%{gcc_target_platform} \
 %endif
