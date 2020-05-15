@@ -355,7 +355,7 @@ Patch10001: gcc9-dts-arm.patch
 %ifarch %{arm}
 %global gcc_target_platform armv7hl-%{_vendor}-%{_target_os}-gnueabi
 %endif
-%ifnarch sparcv9 ppc ppc64p7
+%ifnarch sparcv9 ppc ppc64p7 %{arm}
 %global gcc_target_platform %{_target_platform}
 %endif
 
