@@ -113,7 +113,7 @@
 Summary: GCC version 9
 Name: %{?scl_prefix}gcc
 Version: %{gcc_version}
-Release: %{gcc_release}.2%{?dist}
+Release: %{gcc_release}.3%{?dist}
 # libgcc, libgfortran, libgomp, libstdc++ and crtstuff have
 # GCC Runtime Exception.
 License: GPLv3+ and GPLv3+ with exceptions and GPLv2+ with exceptions and LGPLv2+ and BSD
@@ -276,10 +276,6 @@ Provides: liblto_plugin.so.0
 %ifarch aarch64
 %global oformat OUTPUT_FORMAT(elf64-littleaarch64)
 %endif
-%ifarch %{arm}
-%global oformat OUTPUT_FORMAT(elf32-littlearm)
-%endif
-
 
 Patch0: gcc9-hack.patch
 Patch1: gcc9-i386-libgomp.patch
@@ -326,9 +322,6 @@ Patch4000: nvptx-tools-no-ptxas.patch
 Patch4001: nvptx-tools-build.patch
 Patch4002: nvptx-tools-glibc.patch
 
-# specific patches for .el7 armhfp build
-Patch10001: gcc9-dts-arm.patch
-
 %if 0%{?rhel} > 7
 %global nonsharedver 80
 %else
@@ -340,9 +333,7 @@ Patch10001: gcc9-dts-arm.patch
 %endif
 
 %if 0%{?scl:1}
-%ifnarch %{arm}
 %global _gnu %{nil}
-%endif
 %else
 %global _gnu 7E
 %endif
@@ -352,10 +343,7 @@ Patch10001: gcc9-dts-arm.patch
 %ifarch ppc ppc64p7
 %global gcc_target_platform ppc64-%{_vendor}-%{_target_os}%{?_gnu}
 %endif
-%ifarch %{arm}
-%global gcc_target_platform armv7hl-%{_vendor}-%{_target_os}-gnueabi
-%endif
-%ifnarch sparcv9 ppc ppc64p7 %{arm}
+%ifnarch sparcv9 ppc ppc64p7
 %global gcc_target_platform %{_target_platform}
 %endif
 
@@ -713,10 +701,6 @@ cd nvptx-tools-%{nvptx_tools_gitrev}
 %patch4001 -p1 -b .nvptx-tools-build~
 %patch4002 -p1 -b .nvptx-tools-glibc~
 cd ..
-
-%ifarch %{arm}
-%patch10001 -p1 -b .arm1
-%endif
 
 echo 'Red Hat %{version}-%{gcc_release}' > gcc/DEV-PHASE
 
@@ -2630,6 +2614,9 @@ fi
  %endif
 
 %changelog
+* Tue Jul 14 2020 Marek Polacek <polacek@redhat.com> 9.2.1-2.3
+- remove a few *codecvt_utf8* symbols from gcc9-libstdc++-compat
+
 * Wed Nov 27 2019 Marek Polacek <polacek@redhat.com> 9.2.1-2.2
 - fix offload-nvptx requires
 
