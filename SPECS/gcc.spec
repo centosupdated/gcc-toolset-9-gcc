@@ -113,7 +113,7 @@
 Summary: GCC version 9
 Name: %{?scl_prefix}gcc
 Version: %{gcc_version}
-Release: %{gcc_release}.2%{?dist}
+Release: %{gcc_release}.3%{?dist}
 # libgcc, libgfortran, libgomp, libstdc++ and crtstuff have
 # GCC Runtime Exception.
 License: GPLv3+ and GPLv3+ with exceptions and GPLv2+ with exceptions and LGPLv2+ and BSD
@@ -2614,6 +2614,9 @@ fi
  %endif
 
 %changelog
+* Tue Jul 14 2020 Marek Polacek <polacek@redhat.com> 9.2.1-2.3
+- remove a few *codecvt_utf8* symbols from gcc9-libstdc++-compat
+
 * Wed Nov 27 2019 Marek Polacek <polacek@redhat.com> 9.2.1-2.2
 - fix offload-nvptx requires
 
